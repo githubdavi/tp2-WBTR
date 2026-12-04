@@ -31,12 +31,13 @@ type Vote = {
 const io = new Server(server, {
   cors: { origin: "*" },
 });
+const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 let participants: Participant[] = [];
 
 io.use((socket, next) => {
   const pseudo = socket.handshake.auth.pseudo;
-  if (pseudo.trim() === "") {
+  if (typeof pseudo !== "string" || pseudo.trim() === "") {
     next(new Error("Un pseudo est requis"));
     return;
   }
@@ -61,7 +62,30 @@ io.on("connection", (socket) => {
   participants.push(participant);
   console.log("Connecté :", pseudo);
 
-  socket.emit("ParticipantConnected", participant);
+  socket.emit("participantConnected", participant);
+  socket.emit("rooms", ROOMS);
+
+  socket.on("joinRoom", (room: string, ack: (message: string) => void) => {
+    if (!ROOMS.includes(room)) {
+      ack("Salle inconnue");
+      return;
+    }
+
+    if (participant.room === room) {
+      ack("Tu es déjà dans cette salle");
+      return;
+    }
+
+    if (participant.room !== null) {
+      socket.leave(participant.room);
+    }
+
+    socket.join(room);
+    participant.room = room;
+    console.log(pseudo, "rejoint", room);
+
+    ack("Tu es dans : " + room);
+  });
 
   socket.on("disconnect", () => {
     participants = participants.filter((item) => item.pseudo !== pseudo);

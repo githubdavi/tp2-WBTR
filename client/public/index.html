@@ -15,13 +15,24 @@
 
     <p id="status"></p>
 
+    <div id="rooms"></div>
+    <p id="roomMessage"></p>
+
     <script src="http://localhost:3001/socket.io/socket.io.js"></script>
     <script>
       const login = document.querySelector("#login");
       const pseudoInput = document.querySelector("#pseudo");
       const status = document.querySelector("#status");
+      const roomsDiv = document.querySelector("#rooms");
+      const roomMessage = document.querySelector("#roomMessage");
 
       let socket = null;
+
+      function joinRoom(room) {
+        socket.emit("joinRoom", room, (message) => {
+          roomMessage.textContent = message;
+        });
+      }
 
       login.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -38,9 +49,21 @@
           status.textContent = "Connexion refusée : " + error.message;
         });
 
-        socket.on("ParticipantConnected", (participant) => {
+        socket.on("participantConnected", (participant) => {
           status.textContent = "Connecté en tant que " + participant.pseudo;
           login.hidden = true;
+        });
+
+        socket.on("rooms", (rooms) => {
+          roomsDiv.innerHTML = "";
+          for (const room of rooms) {
+            const button = document.createElement("button");
+            button.textContent = room;
+            button.addEventListener("click", () => {
+              joinRoom(room);
+            });
+            roomsDiv.appendChild(button);
+          }
         });
       });
     </script>
