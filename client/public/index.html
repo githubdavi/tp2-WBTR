@@ -97,34 +97,35 @@
           }
         });
 
-        socket.on("poll", (poll, results) => {
-          pollQuestion.textContent = poll.question;
-          pollChoices.innerHTML = "";
-          for (const choice of poll.choices) {
-            const item = document.createElement("li");
-            item.textContent = choice + " : " + results[choice] + " vote(s) ";
+        socket.on("poll", showPoll);
+        socket.on("results", showPoll);
+        socket.on("pollClosed", showPoll);
+      });
 
+      function showPoll(poll, results) {
+        if (poll.open) {
+          pollQuestion.textContent = poll.question;
+        } else {
+          pollQuestion.textContent = poll.question + " (sondage fermé)";
+        }
+
+        pollChoices.innerHTML = "";
+        for (const choice of poll.choices) {
+          const item = document.createElement("li");
+          item.textContent = choice + " : " + results[choice] + " vote(s) ";
+
+          if (poll.open) {
             const button = document.createElement("button");
             button.textContent = "Voter";
             button.addEventListener("click", () => {
               vote(poll.id, choice);
             });
             item.appendChild(button);
-
-            pollChoices.appendChild(item);
           }
-        });
 
-        socket.on("pollClosed", (poll, results) => {
-          pollQuestion.textContent = poll.question + " (sondage fermé)";
-          pollChoices.innerHTML = "";
-          for (const choice of poll.choices) {
-            const item = document.createElement("li");
-            item.textContent = choice + " : " + results[choice] + " vote(s)";
-            pollChoices.appendChild(item);
-          }
-        });
-      });
+          pollChoices.appendChild(item);
+        }
+      }
     </script>
   </body>
 </html>

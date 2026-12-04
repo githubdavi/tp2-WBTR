@@ -31,6 +31,7 @@ type Vote = {
 const io = new Server(server, {
   cors: { origin: "*" },
 });
+const animateur = io.of("/animateur");
 const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 let participants: Participant[] = [];
@@ -163,6 +164,9 @@ io.on("connection", (socket) => {
       console.log(pseudo, "a voté", data.choice);
 
       ack("Vote accepté");
+
+      io.to(poll.room).emit("results", poll, getResults(poll));
+      animateur.emit("results", poll, getResults(poll));
     },
   );
 
@@ -180,8 +184,6 @@ io.on("connection", (socket) => {
 
 const TOKEN_ANIMATEUR = process.env.TOKEN_ANIMATEUR;
 
-const animateur = io.of("/animateur");
-
 animateur.use((socket, next) => {
   const token = socket.handshake.auth.token;
   if (typeof token !== "string" || token !== TOKEN_ANIMATEUR) {
@@ -196,6 +198,10 @@ animateur.on("connection", (socket) => {
   console.log("Animateur connecté");
 
   socket.emit("animateurConnected", ROOMS);
+
+  for (const poll of polls) {
+    socket.emit("results", poll, getResults(poll));
+  }
 
   socket.on(
     "openPoll",
@@ -251,6 +257,7 @@ animateur.on("connection", (socket) => {
       ack("Sondage ouvert dans " + poll.room);
 
       io.to(poll.room).emit("poll", poll, getResults(poll));
+      animateur.emit("results", poll, getResults(poll));
     },
   );
 
@@ -267,6 +274,7 @@ animateur.on("connection", (socket) => {
     ack("Sondage fermé dans " + poll.room);
 
     io.to(poll.room).emit("pollClosed", poll, getResults(poll));
+    animateur.emit("results", poll, getResults(poll));
   });
 
   socket.on("disconnect", () => {

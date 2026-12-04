@@ -29,6 +29,9 @@
 
     <p id="pollMessage"></p>
 
+    <h2>Résultats</h2>
+    <ul id="results"></ul>
+
     <script src="http://localhost:3001/socket.io/socket.io.js"></script>
     <script>
       const login = document.querySelector("#login");
@@ -40,8 +43,30 @@
       const choiceInputs = document.querySelectorAll(".choice");
       const pollMessage = document.querySelector("#pollMessage");
       const closeButton = document.querySelector("#closeButton");
+      const resultsList = document.querySelector("#results");
 
       let socket = null;
+      const pollTexts = {};
+
+      function showResults(poll, results) {
+        let text = poll.room + " - " + poll.question + " : ";
+        for (const choice of poll.choices) {
+          text += choice + " " + results[choice] + " vote(s), ";
+        }
+        if (poll.open) {
+          text += "ouvert";
+        } else {
+          text += "fermé";
+        }
+        pollTexts[poll.id] = text;
+
+        resultsList.innerHTML = "";
+        for (const id in pollTexts) {
+          const item = document.createElement("li");
+          item.textContent = pollTexts[id];
+          resultsList.appendChild(item);
+        }
+      }
 
       login.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -70,6 +95,8 @@
             roomSelect.appendChild(option);
           }
         });
+
+        socket.on("results", showResults);
       });
 
       pollForm.addEventListener("submit", (event) => {
