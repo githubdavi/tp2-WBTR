@@ -22,6 +22,11 @@
     <h2>Présents dans la salle</h2>
     <ul id="roomList"></ul>
 
+    <h2>Sondage</h2>
+    <p id="pollQuestion">Aucun sondage en cours</p>
+    <ul id="pollChoices"></ul>
+    <p id="voteMessage"></p>
+
     <script src="http://localhost:3001/socket.io/socket.io.js"></script>
     <script>
       const login = document.querySelector("#login");
@@ -30,12 +35,24 @@
       const roomsDiv = document.querySelector("#rooms");
       const roomMessage = document.querySelector("#roomMessage");
       const roomListElement = document.querySelector("#roomList");
+      const pollQuestion = document.querySelector("#pollQuestion");
+      const pollChoices = document.querySelector("#pollChoices");
+      const voteMessage = document.querySelector("#voteMessage");
 
       let socket = null;
+
+      function vote(pollId, choice) {
+        socket.emit("vote", { pollId: pollId, choice: choice }, (message) => {
+          voteMessage.textContent = message;
+        });
+      }
 
       function joinRoom(room) {
         socket.emit("joinRoom", room, (message) => {
           roomMessage.textContent = message;
+          pollQuestion.textContent = "Aucun sondage en cours";
+          pollChoices.innerHTML = "";
+          voteMessage.textContent = "";
         });
       }
 
@@ -77,6 +94,24 @@
             const item = document.createElement("li");
             item.textContent = pseudo;
             roomListElement.appendChild(item);
+          }
+        });
+
+        socket.on("poll", (poll, results) => {
+          pollQuestion.textContent = poll.question;
+          pollChoices.innerHTML = "";
+          for (const choice of poll.choices) {
+            const item = document.createElement("li");
+            item.textContent = choice + " : " + results[choice] + " vote(s) ";
+
+            const button = document.createElement("button");
+            button.textContent = "Voter";
+            button.addEventListener("click", () => {
+              vote(poll.id, choice);
+            });
+            item.appendChild(button);
+
+            pollChoices.appendChild(item);
           }
         });
       });

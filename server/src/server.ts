@@ -34,6 +34,22 @@ const io = new Server(server, {
 const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 let participants: Participant[] = [];
+const polls: Poll[] = [];
+const votes: Vote[] = [];
+let nextPollId = 1;
+
+function getResults(poll: Poll) {
+  const results: Record<string, number> = {};
+  for (const choice of poll.choices) {
+    results[choice] = 0;
+  }
+  for (const vote of votes) {
+    if (vote.pollId === poll.id) {
+      results[vote.choice]++;
+    }
+  }
+  return results;
+}
 
 function sendRoomList(room: string) {
   const roomList: string[] = [];
@@ -101,7 +117,54 @@ io.on("connection", (socket) => {
       sendRoomList(oldRoom);
     }
     sendRoomList(room);
+
+    const openPoll = polls.find((poll) => poll.room === room && poll.open);
+    if (openPoll) {
+      socket.emit("poll", openPoll, getResults(openPoll));
+    }
   });
+
+  socket.on(
+    "vote",
+    (
+      data: { pollId: number; choice: string },
+      ack: (message: string) => void,
+    ) => {
+      const poll = polls.find((poll) => poll.id === data.pollId);
+      if (!poll) {
+        ack("Sondage inconnu");
+        return;
+      }
+
+      if (!poll.open) {
+        ack("Le sondage est fermé");
+        return;
+      }
+
+      if (participant.room !== poll.room) {
+        ack("Tu n'es pas dans la salle de ce sondage");
+        return;
+      }
+
+      if (!poll.choices.includes(data.choice)) {
+        ack("Choix inconnu");
+        return;
+      }
+
+      const alreadyVoted = votes.find(
+        (vote) => vote.pollId === poll.id && vote.pseudo === pseudo,
+      );
+      if (alreadyVoted) {
+        ack("Tu as déjà voté");
+        return;
+      }
+
+      votes.push({ pollId: poll.id, pseudo: pseudo, choice: data.choice });
+      console.log(pseudo, "a voté", data.choice);
+
+      ack("Vote accepté");
+    },
+  );
 
   socket.on("disconnect", () => {
     participants = participants.filter((item) => item.pseudo !== pseudo);
@@ -118,9 +181,6 @@ io.on("connection", (socket) => {
 const TOKEN_ANIMATEUR = process.env.TOKEN_ANIMATEUR;
 
 const animateur = io.of("/animateur");
-
-const polls: Poll[] = [];
-let nextPollId = 1;
 
 animateur.use((socket, next) => {
   const token = socket.handshake.auth.token;
@@ -189,6 +249,8 @@ animateur.on("connection", (socket) => {
       console.log("Sondage ouvert dans", poll.room, ":", poll.question);
 
       ack("Sondage ouvert dans " + poll.room);
+
+      io.to(poll.room).emit("poll", poll, getResults(poll));
     },
   );
 
