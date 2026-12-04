@@ -15,11 +15,29 @@
 
     <p id="status"></p>
 
+    <form id="pollForm" hidden>
+      <h2>Ouvrir un sondage</h2>
+      <select id="room"></select>
+      <input id="question" placeholder="Question" />
+      <input class="choice" placeholder="Choix 1" />
+      <input class="choice" placeholder="Choix 2" />
+      <input class="choice" placeholder="Choix 3" />
+      <input class="choice" placeholder="Choix 4" />
+      <button type="submit">Ouvrir</button>
+    </form>
+
+    <p id="pollMessage"></p>
+
     <script src="http://localhost:3001/socket.io/socket.io.js"></script>
     <script>
       const login = document.querySelector("#login");
       const tokenInput = document.querySelector("#token");
       const status = document.querySelector("#status");
+      const pollForm = document.querySelector("#pollForm");
+      const roomSelect = document.querySelector("#room");
+      const questionInput = document.querySelector("#question");
+      const choiceInputs = document.querySelectorAll(".choice");
+      const pollMessage = document.querySelector("#pollMessage");
 
       let socket = null;
 
@@ -38,9 +56,38 @@
           status.textContent = "Accès refusé : " + error.message;
         });
 
-        socket.on("animateurConnected", () => {
+        socket.on("animateurConnected", (rooms) => {
           status.textContent = "Connecté en tant qu'animateur";
           login.hidden = true;
+          pollForm.hidden = false;
+
+          roomSelect.innerHTML = "";
+          for (const room of rooms) {
+            const option = document.createElement("option");
+            option.textContent = room;
+            roomSelect.appendChild(option);
+          }
+        });
+      });
+
+      pollForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const choices = [];
+        for (const input of choiceInputs) {
+          if (input.value.trim() !== "") {
+            choices.push(input.value);
+          }
+        }
+
+        const poll = {
+          room: roomSelect.value,
+          question: questionInput.value,
+          choices: choices,
+        };
+
+        socket.emit("openPoll", poll, (message) => {
+          pollMessage.textContent = message;
         });
       });
     </script>

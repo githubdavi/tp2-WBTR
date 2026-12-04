@@ -119,6 +119,9 @@ const TOKEN_ANIMATEUR = process.env.TOKEN_ANIMATEUR;
 
 const animateur = io.of("/animateur");
 
+const polls: Poll[] = [];
+let nextPollId = 1;
+
 animateur.use((socket, next) => {
   const token = socket.handshake.auth.token;
   if (typeof token !== "string" || token !== TOKEN_ANIMATEUR) {
@@ -132,7 +135,62 @@ animateur.use((socket, next) => {
 animateur.on("connection", (socket) => {
   console.log("Animateur connecté");
 
-  socket.emit("animateurConnected");
+  socket.emit("animateurConnected", ROOMS);
+
+  socket.on(
+    "openPoll",
+    (
+      data: { room: string; question: string; choices: string[] },
+      ack: (message: string) => void,
+    ) => {
+      if (!ROOMS.includes(data.room)) {
+        ack("Salle inconnue");
+        return;
+      }
+
+      if (typeof data.question !== "string" || data.question.trim() === "") {
+        ack("La question est vide");
+        return;
+      }
+
+      if (
+        !Array.isArray(data.choices) ||
+        data.choices.length < 2 ||
+        data.choices.length > 4
+      ) {
+        ack("Il faut entre 2 et 4 choix");
+        return;
+      }
+
+      for (const choice of data.choices) {
+        if (typeof choice !== "string" || choice.trim() === "") {
+          ack("Un choix est vide");
+          return;
+        }
+      }
+
+      const pollAlreadyOpen = polls.find(
+        (poll) => poll.room === data.room && poll.open,
+      );
+      if (pollAlreadyOpen) {
+        ack("Un sondage est déjà ouvert dans cette salle");
+        return;
+      }
+
+      const poll: Poll = {
+        id: nextPollId,
+        room: data.room,
+        question: data.question.trim(),
+        choices: data.choices.map((choice) => choice.trim()),
+        open: true,
+      };
+      nextPollId++;
+      polls.push(poll);
+      console.log("Sondage ouvert dans", poll.room, ":", poll.question);
+
+      ack("Sondage ouvert dans " + poll.room);
+    },
+  );
 
   socket.on("disconnect", () => {
     console.log("Animateur parti");
