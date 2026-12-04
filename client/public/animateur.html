@@ -24,6 +24,7 @@
       <input class="choice" placeholder="Choix 3" />
       <input class="choice" placeholder="Choix 4" />
       <button type="submit">Ouvrir</button>
+      <button type="button" id="closeButton">Fermer le sondage de la salle</button>
     </form>
 
     <p id="pollMessage"></p>
@@ -38,6 +39,7 @@
       const questionInput = document.querySelector("#question");
       const choiceInputs = document.querySelectorAll(".choice");
       const pollMessage = document.querySelector("#pollMessage");
+      const closeButton = document.querySelector("#closeButton");
 
       let socket = null;
 
@@ -87,6 +89,12 @@
         };
 
         socket.emit("openPoll", poll, (message) => {
+          pollMessage.textContent = message;
+        });
+      });
+
+      closeButton.addEventListener("click", () => {
+        socket.emit("closePoll", roomSelect.value, (message) => {
           pollMessage.textContent = message;
         });
       });

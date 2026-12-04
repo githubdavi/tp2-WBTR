@@ -254,6 +254,21 @@ animateur.on("connection", (socket) => {
     },
   );
 
+  socket.on("closePoll", (room: string, ack: (message: string) => void) => {
+    const poll = polls.find((poll) => poll.room === room && poll.open);
+    if (!poll) {
+      ack("Aucun sondage ouvert dans cette salle");
+      return;
+    }
+
+    poll.open = false;
+    console.log("Sondage fermé dans", poll.room);
+
+    ack("Sondage fermé dans " + poll.room);
+
+    io.to(poll.room).emit("pollClosed", poll, getResults(poll));
+  });
+
   socket.on("disconnect", () => {
     console.log("Animateur parti");
   });

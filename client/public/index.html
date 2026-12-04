@@ -114,6 +114,16 @@
             pollChoices.appendChild(item);
           }
         });
+
+        socket.on("pollClosed", (poll, results) => {
+          pollQuestion.textContent = poll.question + " (sondage fermé)";
+          pollChoices.innerHTML = "";
+          for (const choice of poll.choices) {
+            const item = document.createElement("li");
+            item.textContent = choice + " : " + results[choice] + " vote(s)";
+            pollChoices.appendChild(item);
+          }
+        });
       });
     </script>
   </body>
