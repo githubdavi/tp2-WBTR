@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sondages</title>
+  </head>
+  <body>
+    <h1>Sondages</h1>
+
+    <form id="login">
+      <input id="pseudo" placeholder="Ton pseudo" />
+      <button type="submit">Se connecter</button>
+    </form>
+
+    <p id="status"></p>
+
+    <script src="http://localhost:3001/socket.io/socket.io.js"></script>
+    <script>
+      const login = document.querySelector("#login");
+      const pseudoInput = document.querySelector("#pseudo");
+      const status = document.querySelector("#status");
+
+      let socket = null;
+
+      login.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        if (socket !== null) {
+          socket.disconnect();
+        }
+
+        socket = io("http://localhost:3001", {
+          auth: { pseudo: pseudoInput.value },
+        });
+
+        socket.on("connect_error", (error) => {
+          status.textContent = "Connexion refusée : " + error.message;
+        });
+
+        socket.on("ParticipantConnected", (participant) => {
+          status.textContent = "Connecté en tant que " + participant.pseudo;
+          login.hidden = true;
+        });
+      });
+    </script>
+  </body>
+</html>
