@@ -112,3 +112,29 @@ io.on("connection", (socket) => {
     }
   });
 });
+
+//COTE ANIMATEUR
+
+const TOKEN_ANIMATEUR = process.env.TOKEN_ANIMATEUR;
+
+const animateur = io.of("/animateur");
+
+animateur.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  if (typeof token !== "string" || token !== TOKEN_ANIMATEUR) {
+    next(new Error("Token invalide"));
+    return;
+  }
+
+  next();
+});
+
+animateur.on("connection", (socket) => {
+  console.log("Animateur connecté");
+
+  socket.emit("animateurConnected");
+
+  socket.on("disconnect", () => {
+    console.log("Animateur parti");
+  });
+});

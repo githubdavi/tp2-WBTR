@@ -1,6 +1,8 @@
 services:
   server:
     build: ./server
+    environment:
+      TOKEN_ANIMATEUR: ${TOKEN_ANIMATEUR}
     ports:
       - "3001:3001"
     restart: unless-stopped
