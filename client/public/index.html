@@ -18,6 +18,9 @@
     <div id="rooms"></div>
     <p id="roomMessage"></p>
 
+    <h2>Présents dans la salle</h2>
+    <ul id="roomList"></ul>
+
     <script src="http://localhost:3001/socket.io/socket.io.js"></script>
     <script>
       const login = document.querySelector("#login");
@@ -25,6 +28,7 @@
       const status = document.querySelector("#status");
       const roomsDiv = document.querySelector("#rooms");
       const roomMessage = document.querySelector("#roomMessage");
+      const roomListElement = document.querySelector("#roomList");
 
       let socket = null;
 
@@ -63,6 +67,15 @@
               joinRoom(room);
             });
             roomsDiv.appendChild(button);
+          }
+        });
+
+        socket.on("roomList", (roomList) => {
+          roomListElement.innerHTML = "";
+          for (const pseudo of roomList) {
+            const item = document.createElement("li");
+            item.textContent = pseudo;
+            roomListElement.appendChild(item);
           }
         });
       });

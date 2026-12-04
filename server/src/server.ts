@@ -35,6 +35,16 @@ const ROOMS = ["Salle A", "Salle B", "Salle C"];
 
 let participants: Participant[] = [];
 
+function sendRoomList(room: string) {
+  const roomList: string[] = [];
+  for (const participant of participants) {
+    if (participant.room === room) {
+      roomList.push(participant.pseudo);
+    }
+  }
+  io.to(room).emit("roomList", roomList);
+}
+
 io.use((socket, next) => {
   const pseudo = socket.handshake.auth.pseudo;
   if (typeof pseudo !== "string" || pseudo.trim() === "") {
@@ -76,8 +86,9 @@ io.on("connection", (socket) => {
       return;
     }
 
-    if (participant.room !== null) {
-      socket.leave(participant.room);
+    const oldRoom = participant.room;
+    if (oldRoom !== null) {
+      socket.leave(oldRoom);
     }
 
     socket.join(room);
@@ -85,10 +96,19 @@ io.on("connection", (socket) => {
     console.log(pseudo, "rejoint", room);
 
     ack("Tu es dans : " + room);
+
+    if (oldRoom !== null) {
+      sendRoomList(oldRoom);
+    }
+    sendRoomList(room);
   });
 
   socket.on("disconnect", () => {
     participants = participants.filter((item) => item.pseudo !== pseudo);
     console.log("Participant Parti :", pseudo);
+
+    if (participant.room !== null) {
+      sendRoomList(participant.room);
+    }
   });
 });
